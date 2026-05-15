@@ -1,0 +1,255 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Key Master Ultra Dashboard</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #020617;
+            --card: #1e293b;
+            --text: #f1f5f9;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --cyan: #06b6d4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container { width: 100%; max-width: 900px; }
+
+        /* --- EL NUEVO PANEL CREATIVO (PURAS LETRAS) --- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .stat-card {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid #334155;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: "SYSTEM CHECK";
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            font-size: 8px;
+            letter-spacing: 2px;
+            opacity: 0.3;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            display: block;
+            margin: 5px 0;
+            text-shadow: 0 0 15px currentColor;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #94a3b8;
+        }
+
+        /* --- FORMULARIO ESTILIZADO --- */
+        .glass-form {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            border: 1px solid var(--primary);
+        }
+
+        input {
+            background: #0f172a;
+            border: 1px solid #475569;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input:focus { border-color: var(--cyan); outline: none; box-shadow: 0 0 10px var(--cyan); }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+
+        button:hover { background: var(--cyan); transform: scale(1.02); }
+
+        /* --- TABLA --- */
+        table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 12px; overflow: hidden; }
+        th { background: #334155; padding: 15px; text-align: left; font-size: 12px; letter-spacing: 1px; }
+        td { padding: 15px; border-bottom: 1px solid #334155; }
+
+        .key-tag { font-family: monospace; color: var(--cyan); background: #0f172a; padding: 5px; border-radius: 4px; }
+        
+        .countdown {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: #0f172a;
+        }
+
+        .v-active { color: var(--success); }
+        .v-near { color: var(--warning); animation: flash 1s infinite; }
+        .v-dead { color: var(--danger); }
+
+        @keyframes flash { 50% { opacity: 0.5; } }
+
+        .del-btn { color: var(--danger); background: none; border: 1px solid var(--danger); padding: 5px; border-radius: 5px; cursor: pointer; font-size: 11px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="margin-bottom: 20px; border-left: 4px solid var(--primary); padding-left: 15px;">KEY MASTER <span style="color:var(--cyan)">V3.0</span></h2>
+
+    <div class="stats-grid">
+        <div class="stat-card" style="color: var(--success)">
+            <span class="stat-label">Operativas</span>
+            <span id="count-active" class="stat-value">0</span>
+        </div>
+        <div class="stat-card" style="color: var(--warning)">
+            <span class="stat-label">En Riesgo</span>
+            <span id="count-warning" class="stat-value">0</span>
+        </div>
+        <div class="stat-card" style="color: var(--danger)">
+            <span class="stat-label">Expiradas</span>
+            <span id="count-expired" class="stat-value">0</span>
+        </div>
+    </div>
+
+    <div class="glass-form">
+        <input type="text" id="name" placeholder="Plataforma">
+        <input type="text" id="key" placeholder="Key / Password">
+        <input type="datetime-local" id="date">
+        <button onclick="addKey()">Añadir al Sistema</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>SERVICIO</th>
+                <th>LICENCIA</th>
+                <th>TIEMPO RESTANTE</th>
+                <th>OPERACIÓN</th>
+            </tr>
+        </thead>
+        <tbody id="lista-keys"></tbody>
+    </table>
+</div>
+
+<script>
+    let db = [
+        { id: 1, s: "Firewall Global", k: "FW-882-XYZ", f: "2026-06-20T12:00:00" },
+        { id: 2, s: "Proxy Auth", k: "PX-001-A", f: "2025-05-15T15:00:00" }
+    ];
+
+    function draw() {
+        const tbody = document.getElementById('lista-keys');
+        tbody.innerHTML = '';
+        db.forEach(item => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><b>${item.s}</b></td>
+                    <td><span class="key-tag">${item.k}</span></td>
+                    <td><span id="t-${item.id}" class="countdown">...</span></td>
+                    <td><button class="del-btn" onclick="kill(${item.id})">ELIMINAR</button></td>
+                </tr>
+            `;
+        });
+    }
+
+    function update() {
+        let active = 0, warn = 0, dead = 0;
+        const now = new Date().getTime();
+
+        db.forEach(item => {
+            const el = document.getElementById(`t-${item.id}`);
+            if(!el) return;
+            const diff = new Date(item.f).getTime() - now;
+
+            if(diff <= 0) {
+                el.innerText = "SISTEMA CAÍDO";
+                el.className = "countdown v-dead";
+                dead++;
+            } else {
+                const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((diff % (1000 * 60)) / 1000);
+                
+                el.innerText = `${d}d ${h}h ${m}m ${s}s`;
+                
+                if(d < 2) {
+                    el.className = "countdown v-near";
+                    warn++;
+                } else {
+                    el.className = "countdown v-active";
+                    active++;
+                }
+            }
+        });
+
+        // Actualizar el panel de letras superior
+        document.getElementById('count-active').innerText = active;
+        document.getElementById('count-warning').innerText = warn;
+        document.getElementById('count-expired').innerText = dead;
+    }
+
+    function addKey() {
+        const s = document.getElementById('name').value;
+        const k = document.getElementById('key').value;
+        const f = document.getElementById('date').value;
+        if(!s || !k || !f) return;
+        db.push({ id: Date.now(), s, k, f });
+        draw();
+        document.getElementById('name').value = '';
+        document.getElementById('key').value = '';
+    }
+
+    function kill(id) {
+        db = db.filter(x => x.id !== id);
+        draw();
+    }
+
+    draw();
+    setInterval(update, 1000);
+</script>
+
+</body>
+</html>
